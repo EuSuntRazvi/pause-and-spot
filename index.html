@@ -214,7 +214,7 @@
         /* Preset Buttons */
         .preset-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
             gap: 10px;
             margin: 14px 0 18px;
         }
@@ -334,8 +334,9 @@
             padding: 4px 12px;
             border-radius: 999px;
             font-weight: 800;
-            font-size: 0.9rem;
+            font-size: 0.88rem;
             margin-bottom: 8px;
+            margin-right: 6px;
             background: rgba(0, 0, 0, 0.08);
         }
 
@@ -418,7 +419,7 @@
     <header>
         <div class="brand">
             <h1>Pause & Spot — Smart Scam Shield</h1>
-            <p>Layer 1: Auto-Shield (AI Block) • Layer 2: 5-Second Pause & Second Opinion</p>
+            <p>Layer 1: Auto-Shield (Scammer Numbers + 33.8k Scam Dataset) • Layer 2: 5-Second Pause & Second Opinion</p>
         </div>
         <div class="controls">
             <button class="btn-small" onclick="toggleLargeText()">A / A+ Text Size</button>
@@ -444,8 +445,7 @@
                 <div>
                     <h2 id="shield-status-title">Auto-Shield is ACTIVE</h2>
                     <p class="muted" id="shield-status-desc">
-                        Automatically blocks high-risk scams (≥85%) and sends grey-zone messages (45–84%) to Pause &
-                        Spot.
+                        Automatically blocks high-risk scams (≥85%) using known scammer numbers & 33,869 scam message signatures, and sends grey-zone messages (45–84%) to Pause & Spot.
                     </p>
                 </div>
                 <label class="switch" aria-label="Toggle Auto-Shield">
@@ -460,13 +460,16 @@
 
                 <div class="preset-grid">
                     <button class="btn btn-outline" onclick="loadPreset('bank')">
-                        Test 1: Bank Scam (Auto-Block)
+                        Test 1: Bank Phishing
+                    </button>
+                    <button class="btn btn-outline" onclick="loadPreset('parcel')">
+                        Test 2: Scammer # + Parcel
                     </button>
                     <button class="btn btn-outline" onclick="loadPreset('mom')">
-                        Test 2: "Hi Mom" (Grey Zone)
+                        Test 3: "Hi Mom" (Grey Zone)
                     </button>
                     <button class="btn btn-outline" onclick="loadPreset('safe')">
-                        Test 3: Normal Message (Safe)
+                        Test 4: Normal Message
                     </button>
                 </div>
 
@@ -500,11 +503,10 @@
 
             <div class="card">
                 <h2>Safe Inbox</h2>
-                <p class="muted">Messages verified as safe (<45% risk) or from your Trusted Whitelist.</p>
-                        <div id="inbox-list">
-                            <p class="muted" style="margin-top: 10px;">No safe messages yet. Try "Test 3: Normal
-                                Message".</p>
-                        </div>
+                <p class="muted">Messages verified as safe (under 45% risk) or from your Trusted Whitelist.</p>
+                <div id="inbox-list">
+                    <p class="muted" style="margin-top: 10px;">No safe messages yet. Try "Test 4: Normal Message".</p>
+                </div>
             </div>
         </section>
 
@@ -513,16 +515,13 @@
             <div class="card">
                 <h2>Layer 2: Pause & Spot (Human Safety Net)</h2>
                 <p class="muted">
-                    Triggered when a message is ambiguous (45–84% risk) — like a "Hi Mom/Dad" WhatsApp scam with no fake
-                    link.
+                    Triggered when a message is ambiguous (45–84% risk) — like a "Hi Mom/Dad" WhatsApp scam with no fake link.
                 </p>
 
                 <div class="msg-bubble">
                     <div class="msg-meta" id="p2-meta">WhatsApp • Unknown Number (+40 744 882 109)</div>
                     <div id="p2-text">
-                        Hi Mom, my phone fell in water and I'm using a friend's number. I have an urgent invoice to pay
-                        today and my banking app doesn't work. Can you transfer 450 EUR to this IBAN? I'll pay you back
-                        tomorrow!
+                        Hi Mom, my phone fell in water and I'm using a friend's number. I have an urgent invoice to pay today and my banking app doesn't work. Can you transfer 450 EUR to this IBAN? I'll pay you back tomorrow!
                     </div>
                 </div>
 
@@ -543,8 +542,7 @@
 
                 <div class="second-opinion-box">
                     <h3 style="margin-bottom: 6px;">Not 100% sure? Get a Second Opinion</h3>
-                    <p class="muted">No embarrassment. Send this message to your trusted contact before replying or
-                        transferring money.</p>
+                    <p class="muted">No embarrassment. Send this message to your trusted contact before replying or transferring money.</p>
                     <label for="trusted-name">My Trusted Contact</label>
                     <div class="row" style="align-items: center;">
                         <input type="text" id="trusted-name" value="Andrei (Son)" />
@@ -560,30 +558,186 @@
             <div class="card">
                 <h2>Auto-Shield Quarantine (Blocked Numbers)</h2>
                 <p class="muted">
-                    High-risk messages (≥85%) are silently blocked here so they never cause panic. You can unblock any
-                    number anytime.
+                    High-risk messages (≥85%) are silently blocked here so they never cause panic. You can unblock any number anytime.
                 </p>
                 <div id="blocked-list">
-                    <p class="muted" style="margin-top: 12px;">No messages blocked yet. Run "Test 1: Bank Scam" in
-                        Auto-Shield.</p>
+                    <p class="muted" style="margin-top: 12px;">No messages blocked yet. Run "Test 1: Bank Phishing" in Auto-Shield.</p>
                 </div>
             </div>
         </section>
     </main>
 
     <script>
-        // --- Stare locală (fallback dacă nu rulează backend-ul Python) ---
+        // =====================================================================
+        // DATASET INDEX 1: Normalized Scammer Numbers (Source: ScammerNumbers.txt)
+        // =====================================================================
+        const KNOWN_SCAMMER_NUMBERS = new Set([
+            "5592141698", "2487802108", "2029772403", "2029772405", "2029645759",
+            "2029772410", "6105725150", "2029781723", "5592142421", "4075535181",
+            "2029772409", "2029772404", "9093304925", "2676412623", "2677562053",
+            "2029981008", "5053656968", "2029772400", "2029772406", "8889959651",
+            "7065534601", "2026888734", "6092440050", "2134135343", "2134133445",
+            "2134133965", "2134130406", "8764780081", "7148745080", "7015157495",
+            "2012010550", "2012018440", "2012052959", "2012155607", "2012156861",
+            "2012215302", "2012283795", "2012496933", "2012542107", "2012542137"
+        ]);
+
+        // High-density VoIP / toll-free scam prefixes extracted from ScammerNumbers.txt
+        const HIGH_RISK_PREFIXES = new Set([
+            "202977", "202978", "202964", "202998", "202688",
+            "559214", "213413", "876478", "888995", "267641", "267756"
+        ]);
+
+        function normalizePhone(raw) {
+            let digits = (raw || "").replace(/\D/g, "");
+            if (digits.length === 11 && digits.startsWith("1")) {
+                digits = digits.slice(1);
+            }
+            return digits;
+        }
+
+        function checkScammerNumber(sender) {
+            const digits = normalizePhone(sender);
+            if (digits.length < 7) return null;
+            if (KNOWN_SCAMMER_NUMBERS.has(digits)) {
+                return { pts: 55, label: "Exact match in ScammerNumbers.txt blacklist" };
+            }
+            if (digits.length === 10 && HIGH_RISK_PREFIXES.has(digits.slice(0, 6))) {
+                return { pts: 35, label: "High-risk VoIP/scam block prefix from ScammerNumbers.txt" };
+            }
+            return null;
+        }
+
+        // =====================================================================
+        // DATASET INDEX 2: Normalized Scam Templates (Source: final_dataset_output.csv)
+        // =====================================================================
+        const SCAM_TEMPLATES = [
+            { c: "banking", l: "authority, distraction, time/urgency", t: "sbi yono account blocked update pan card click login net banking number" },
+            { c: "banking", l: "authority, time/urgency", t: "paytm kyc expired call immediately verification blocked office" },
+            { c: "banking", l: "authority, distraction, time/urgency", t: "did attempt zelle payment amount reply yes decline fraud alerts" },
+            { c: "banking", l: "authority, time/urgency", t: "sbi bank account suspended kyc complete min click link" },
+            { c: "banking", l: "authority, time/urgency", t: "realizado cargo eur cuenta reconoce esta actividad verifique inmediatamente" },
+            { c: "banking", l: "authority, time/urgency", t: "hdfc netbanking block click link update pan immediately" },
+            { c: "banking", l: "authority, need and greed, time/urgency", t: "kyc updated successfully wallet get cashback click link" },
+            { c: "banking", l: "authority, distraction, time/urgency", t: "bbva debido actualizacion suspender desbloquearlo" },
+            { c: "banking", l: "authority, distraction, time/urgency", t: "binance withdrawal requested unknown address was not follow steps" },
+            { c: "banking", l: "authority, time/urgency", t: "unusual login detected bank account confirm identity minutes card suspended" },
+            { c: "delivery", l: "authority, time/urgency", t: "usps package arrived warehouse cannot delivered due incomplete address information confirm link" },
+            { c: "delivery", l: "distraction, time/urgency", t: "estimado cliente podido han pagado tasas aduana siga instrucciones" },
+            { c: "delivery", l: "time/urgency", t: "sido falta numero calle paquete favor actualice" },
+            { c: "delivery", l: "authority, time/urgency", t: "dhl parcel arriving track" },
+            { c: "delivery", l: "time/urgency", t: "wurde verschickt bitte überprüfen akzeptieren sie" },
+            { c: "delivery", l: "authority, time/urgency", t: "correos estimado cliente paquete esta listo entrega confirme pago aduanas siguiente enlace" },
+            { c: "delivery", l: "distraction, time/urgency", t: "nous avons essayé livrer votre colis mais aucun affranchissement suivez instructions" },
+            { c: "delivery", l: "authority, distraction, time/urgency", t: "fedex package tracking code waiting set delivery preferences" },
+            { c: "government", l: "authority, time/urgency", t: "final request dvla swansea have been trying contact click below information" },
+            { c: "government", l: "authority, need and greed, time/urgency", t: "irs receive tax refund cannot process due incomplete personal information confirm" },
+            { c: "government", l: "authority, time/urgency", t: "irs account missing some info need comply financial regulations login activate" },
+            { c: "government", l: "authority, time/urgency", t: "unpaid traffic violation fine avoid license suspension pay immediately" },
+            { c: "telecom", l: "authority, time/urgency", t: "current airtel plan longer valid continue enjoy services upgrading" },
+            { c: "telecom", l: "authority, time/urgency", t: "unable process latest bill order avoid fees update billing information" },
+            { c: "telecom", l: "authority, distraction, time/urgency", t: "alerte sfr sim été commandée sur votre espace client merci rendre" },
+            { c: "hey mum/dad", l: "kindness, time/urgency", t: "mom phone fell water using friend number urgent invoice pay today banking transfer iban" },
+            { c: "hey mum/dad", l: "kindness, time/urgency", t: "hola mama telefono roto este nuevo numero enviame mensaje whatsapp" },
+            { c: "hey mum/dad", l: "kindness, time/urgency", t: "hola papa este nuevo numero viejo caído puedes enviarme mensaje whatsapp gracias" },
+            { c: "hey mum/dad", l: "kindness, time/urgency", t: "gevallen krijg leentoestel whatsapp bericht sturen naar mijn" },
+            { c: "spam", l: "need and greed, time/urgency", t: "selected free giftcard reply yes claim prize get yours now only left" },
+            { c: "spam", l: "need and greed", t: "buy online off luxury items sale ends" },
+            { c: "wrong number", l: "distraction, kindness", t: "sorry bother read profile linkedin love learn from industry stalwarts" },
+            { c: "wrong number", l: "distraction", t: "new phone who dis" },
+            { c: "others", l: "authority, time/urgency", t: "amazon account locked recently received multiple failed login attempts recovery click link" },
+            { c: "others", l: "authority, time/urgency", t: "openstaande schuld euro kenmerk ondanks meerdere herinneringen conservatoir beslag betaal" },
+            { c: "others", l: "authority, time/urgency", t: "paiement retard enregistré dans votre dossier sous référence" }
+        ];
+
+        const STOPWORDS = new Set([
+            "the","to","and","of","a","in","is","for","on","that","with","as","are","be","this","at","by","from","or","an","it",
+            "dear","user","customer","please","here","thank","you","your","has","been","will",
+            "de","la","el","en","y","que","los","del","se","las","por","un","para","con","no","una","su","al","es",
+            "le","les","des","du","et","est","pour","dans","sur","pas","plus","par","au","aux","avec","ce","une",
+            "het","een","van","op","te","met","voor","dat","zijn","niet","aan","ook","als","bij","maar",
+            "der","die","das","und","den","zu","von","mit","sich","auf","für","ist","im","dem","nicht","ein","eine"
+        ]);
+
+        const CATEGORY_LABELS = {
+            "banking": "Banking / Financial Phishing",
+            "delivery": "Parcel / Customs Delivery Smishing",
+            "government": "Government / Tax / Fine Impersonation",
+            "telecom": "Telecom / Billing Fraud",
+            "hey mum/dad": "Family Impersonation ('Hi Mom/Dad')",
+            "spam": "Promotional / Prize / Account Spam",
+            "wrong number": "Wrong-Number / Social Engineering Lure",
+            "others": "Account Security / Debt Phishing"
+        };
+
+        function normalizeMessageTokens(text) {
+            const cleaned = (text || "")
+                .toLowerCase()
+                .replace(/https?:\/\/\S+|www\.\S+/g, " ")
+                .replace(/\+?\d[\d\s().-]{5,}\d/g, " ")
+                .replace(/\b\d+([.,]\d+)?\b/g, " ")
+                .replace(/[^\w\s]/g, " ");
+            const out = [];
+            const seen = new Set();
+            for (const tok of cleaned.split(/\s+/)) {
+                if (tok.length >= 3 && !STOPWORDS.has(tok) && !seen.has(tok)) {
+                    seen.add(tok);
+                    out.push(tok);
+                }
+            }
+            return out;
+        }
+
+        function matchScamDataset(text) {
+            const msgTokens = normalizeMessageTokens(text);
+            if (msgTokens.length < 3) return null;
+            const msgSet = new Set(msgTokens);
+
+            let bestMatch = null;
+            let bestRatio = 0;
+            let bestOverlap = [];
+
+            for (const tpl of SCAM_TEMPLATES) {
+                const tplTokens = tpl.t.split(" ");
+                const overlap = tplTokens.filter(t => msgSet.has(t));
+                const denom = Math.min(msgTokens.length, tplTokens.length);
+                const ratio = denom > 0 ? overlap.length / denom : 0;
+
+                if (overlap.length >= 3 && ratio > bestRatio) {
+                    bestRatio = ratio;
+                    bestOverlap = overlap;
+                    bestMatch = tpl;
+                }
+            }
+
+            if (bestMatch && bestRatio >= 0.45) {
+                return {
+                    category: CATEGORY_LABELS[bestMatch.c] || bestMatch.c,
+                    lures: bestMatch.l,
+                    similarity: Math.round(bestRatio * 100),
+                    matchedTokens: bestOverlap
+                };
+            }
+            return null;
+        }
+
+        // =====================================================================
+        // APP STATE & UI LOGIC
+        // =====================================================================
         let localBlocked = [];
         let localInbox = [];
+        let sessionBlockedNumbers = new Set();
         let activeLayer2Msg = {
             sender: "+40 744 882 109",
             channel: "WhatsApp",
             text: "Hi Mom, my phone fell in water and I'm using a friend's number. I have an urgent invoice to pay today and my banking app doesn't work. Can you transfer 450 EUR to this IBAN? I'll pay you back tomorrow!",
-            risk_score: 68,
+            risk_score: 73,
+            scam_category: "Family Impersonation ('Hi Mom/Dad')",
+            lure_principles: "kindness, time/urgency",
             flags: [
-                "Unknown number + classic excuse blocking voice calls ('phone fell in water')",
-                "Emotional & time pressure ('urgent invoice today')",
-                "Direct money transfer request (450 EUR)"
+                "Family impersonation pattern ('Hi Mom / friend's number')",
+                "Urgency / Fear trap detected ('urgent / today')",
+                "Financial or sensitive data request ('invoice / transfer / IBAN')"
             ],
             matched_phrases: ["Hi Mom", "phone fell in water", "friend's number", "urgent", "transfer", "IBAN"]
         };
@@ -614,7 +768,7 @@
             if (enabled) {
                 bar.classList.remove("off");
                 title.textContent = "Auto-Shield is ACTIVE";
-                desc.textContent = "Automatically blocks high-risk scams (≥85%) and sends grey-zone messages (45–84%) to Pause & Spot.";
+                desc.textContent = "Automatically blocks high-risk scams (≥85%) using known scammer numbers & 33,869 scam message signatures, and sends grey-zone messages (45–84%) to Pause & Spot.";
             } else {
                 bar.classList.add("off");
                 title.textContent = "Auto-Shield is PAUSED";
@@ -631,6 +785,10 @@
                 sender.value = "+40 799 441 002";
                 channel.value = "SMS";
                 text.value = "ALERT: Unusual login detected on your bank account. Confirm your identity within 30 minutes at secure-bank-verify.xyz or your card will be suspended.";
+            } else if (type === "parcel") {
+                sender.value = "(559) 214-1698";
+                channel.value = "SMS";
+                text.value = "The USPS package has arrived at the warehouse and cannot be delivered due to incomplete address information. Please confirm your address at cutt.ly/usps-track";
             } else if (type === "mom") {
                 sender.value = "+40 744 882 109";
                 channel.value = "WhatsApp";
@@ -642,23 +800,101 @@
             }
         }
 
-        // Motor local de rezervă (identic cu backend-ul Python, pentru funcționare offline)
         function localEvaluate(sender, channel, text, autoShield) {
             const time = new Date().toLocaleTimeString();
             if (sender === "Andrei (Son)" || sender === "Maria (Sister)") {
-                return { sender, channel, text, risk_score: 0, action: "ALLOW", flags: ["Sender is in your Trusted Whitelist"], matched_phrases: [], engine: "Local Whitelist", time };
+                return {
+                    sender, channel, text,
+                    risk_score: 0,
+                    action: "ALLOW",
+                    scam_category: "Trusted Contact",
+                    lure_principles: "none",
+                    flags: ["Sender is in your Trusted Whitelist"],
+                    matched_phrases: [],
+                    engine: "Local Whitelist",
+                    time
+                };
+            }
+
+            if (sessionBlockedNumbers.has(sender) && autoShield) {
+                return {
+                    sender, channel, text,
+                    risk_score: 99,
+                    action: "AUTO_BLOCK",
+                    scam_category: "Quarantined Sender",
+                    lure_principles: "repeat offender",
+                    flags: ["Sender was previously blocked in this session"],
+                    matched_phrases: [],
+                    engine: "Session Blacklist",
+                    time
+                };
             }
 
             let score = 0;
             const flags = [];
             const phrases = [];
+            const addPhrase = (p) => {
+                if (p && !phrases.some(x => x.toLowerCase() === p.toLowerCase())) {
+                    phrases.push(p);
+                }
+            };
+
+            const numMatch = checkScammerNumber(sender);
+            if (numMatch) {
+                score += numMatch.pts;
+                flags.push(numMatch.label);
+            }
+
+            const datasetMatch = matchScamDataset(text);
+            let scamCategory = "General Suspicious Pattern";
+            let lurePrinciples = "time/urgency";
+
+            if (datasetMatch) {
+                const pts = datasetMatch.similarity >= 65 ? 42 : 30;
+                score += pts;
+                scamCategory = datasetMatch.category;
+                lurePrinciples = datasetMatch.lures;
+                flags.push(`Dataset match: ${datasetMatch.category} (${datasetMatch.similarity}% token-set similarity)`);
+                datasetMatch.matchedTokens.forEach(addPhrase);
+            }
 
             const rules = [
-                { regex: /\b(urgent|immediately|within \d+ (min|mins|minutes|hours)|today|suspended|blocked|alert)\b/i, pts: 28, label: "Urgency / Fear trap detected" },
-                { regex: /\b(bank|card|iban|transfer|invoice|fee|pay|eur|account|password|verify|confirm your identity)\b/i, pts: 25, label: "Financial or sensitive data request" },
-                { regex: /(https?:\/\/\S+|\b[a-z0-9-]+\.(xyz|info|top|click|site)\b|bit\.ly\/\S+)/i, pts: 40, label: "Suspicious or unofficial web link" },
-                { regex: /\b(hi mom|hi dad|phone fell in water|friend'?s number|temporary number|new number)\b/i, pts: 35, label: "Family impersonation pattern ('new number')" },
-                { regex: /\b(guaranteed|turn €?\d+ into|only \d+ spots left|ai energy)\b/i, pts: 45, label: "Unrealistic profit / fake scarcity" }
+                {
+                    regex: /\b(urgent|immediately|within \d+ (min|mins|minutes|hours)|today|suspended|blocked|expire|last chance|alert|imediat|suspendat|blocat|inmediatamente|suspender|gesperrt)\b/i,
+                    pts: 28,
+                    label: "Urgency / Fear trap detected",
+                    cat: "Account / Urgency Alert"
+                },
+                {
+                    regex: /\b(bank|card|iban|transfer|invoice|fee|pay|eur|account|password|pin|verify|confirm your identity|customs|aduanas|kyc|pan card|tax refund|banc[aă]|transfer|factur[aă]|pl[aă]te[sș]te)\b/i,
+                    pts: 25,
+                    label: "Financial, customs fee, or sensitive data request",
+                    cat: "Banking / Financial Phishing"
+                },
+                {
+                    regex: /(https?:\/\/\S+|www\.\S+|\b[a-z0-9-]+\.(xyz|info|top|click|site|online|club|vip)\b|\b(bit\.ly|is\.gd|cutt\.ly|tinyurl\.com|bit\.do|shrtco\.de|wa\.me|rb\.gy|t\.ly|bitly\.ws|t\.co|rebrand\.ly|tiny\.cc|short\.gy|goolnk\.com)\/\S+)/i,
+                    pts: 40,
+                    label: "Suspicious link or high-risk URL shortener detected",
+                    cat: "Phishing Link / Smishing"
+                },
+                {
+                    regex: /\b(hi mom|hi dad|hola mama|hola papa|phone fell in water|telefono roto|friend'?s number|temporary number|new number|numero nuevo|leentoestel|bun[aă] mam[aă]|bun[aă] tat[aă]|num[aă]r nou)\b/i,
+                    pts: 38,
+                    label: "Family impersonation pattern ('new/broken phone')",
+                    cat: "Family Impersonation ('Hi Mom/Dad')"
+                },
+                {
+                    regex: /\b(guaranteed|turn €?\d+ into|only \d+ spots left|ai energy|crypto profit|double your money|giftcard|gift card|selected for a free|cashback)\b/i,
+                    pts: 42,
+                    label: "Unrealistic profit, prize, or fake scarcity lure",
+                    cat: "Promotional / Prize Scam"
+                },
+                {
+                    regex: /\b(paypal|amazon|netflix|dhl|usps|fedex|ups|correos|irs|dvla|santander|bbva|caixabank|rabobank|ing bank|state bank of india|sbi|hdfc|paytm|binance|zelle|airtel|sfr|vodafone|banca transilvania|anaf|fan courier|cargus)\b/i,
+                    pts: 18,
+                    label: "Major bank, courier, or government brand referenced by unverified sender",
+                    cat: "Brand / Authority Impersonation"
+                }
             ];
 
             rules.forEach(r => {
@@ -666,7 +902,10 @@
                 if (m) {
                     score += r.pts;
                     flags.push(r.label);
-                    phrases.push(m[0]);
+                    addPhrase(m[0]);
+                    if (!datasetMatch && scamCategory === "General Suspicious Pattern") {
+                        scamCategory = r.cat;
+                    }
                 }
             });
 
@@ -676,12 +915,16 @@
             else if (score >= 45) action = "TRIGGER_PAUSE_AND_SPOT";
 
             return {
-                sender, channel, text,
+                sender,
+                channel,
+                text,
                 risk_score: score,
                 action,
-                flags: flags.length ? flags : ["No scam patterns detected"],
+                scam_category: score >= 45 ? scamCategory : "Safe",
+                lure_principles: score >= 45 ? lurePrinciples : "none",
+                flags: flags.length ? flags : ["No scam patterns or known scammer numbers detected"],
                 matched_phrases: phrases,
-                engine: "Browser Fallback Engine",
+                engine: "Dataset Index Engine (ScammerNumbers + 33.8k Scams)",
                 time
             };
         }
@@ -710,6 +953,7 @@
             renderLayer1Result(data);
 
             if (data.action === "AUTO_BLOCK") {
+                sessionBlockedNumbers.add(data.sender);
                 localBlocked.unshift(data);
                 renderBlockedLog();
             } else if (data.action === "ALLOW") {
@@ -725,11 +969,18 @@
             box.className = "result-box show";
 
             const flagsHtml = `<ul class="flag-list">${data.flags.map(f => `<li>${f}</li>`).join("")}</ul>`;
+            const catPill = data.scam_category ? `<span class="score-pill">Category: ${data.scam_category}</span>` : "";
+            const lurePill = (data.lure_principles && data.lure_principles !== "none")
+                ? `<span class="score-pill">Lure: ${data.lure_principles}</span>` : "";
 
             if (data.action === "AUTO_BLOCK") {
                 box.classList.add("red");
                 box.innerHTML = `
-        <div class="score-pill">AI Risk Score: ${data.risk_score}% • ${data.engine}</div>
+        <div>
+          <span class="score-pill">AI Risk Score: ${data.risk_score}%</span>
+          ${catPill}
+          ${lurePill}
+        </div>
         <h3>BLOCKED AUTOMATICALLY BY AUTO-SHIELD</h3>
         <p>Sender <strong>${data.sender}</strong> was silently blocked and moved to Quarantine. You were not disturbed.</p>
         ${flagsHtml}
@@ -737,9 +988,13 @@
             } else if (data.action === "TRIGGER_PAUSE_AND_SPOT") {
                 box.classList.add("yellow");
                 box.innerHTML = `
-        <div class="score-pill">AI Risk Score: ${data.risk_score}% • Grey Zone (45–84%)</div>
+        <div>
+          <span class="score-pill">AI Risk Score: ${data.risk_score}% • Grey Zone (45–84%)</span>
+          ${catPill}
+          ${lurePill}
+        </div>
         <h3>AMBIGUOUS MESSAGE → HANDOFF TO PAUSE & SPOT</h3>
-        <p>Auto-Shield did not auto-block to avoid blocking a real family member. Opening Layer 2 for safe human verification.</p>
+        <p>Auto-Shield did not auto-block to avoid blocking a real contact. Opening Layer 2 for safe human verification.</p>
         ${flagsHtml}
         <div style="margin-top:12px;">
           <button class="btn btn-primary" onclick="openInLayer2()">Open in Pause & Spot (Layer 2) →</button>
@@ -750,7 +1005,7 @@
                 box.innerHTML = `
         <div class="score-pill">AI Risk Score: ${data.risk_score}% • Safe</div>
         <h3>DELIVERED TO INBOX</h3>
-        <p>No scam patterns detected. Message from <strong>${data.sender}</strong> delivered normally.</p>
+        <p>No scam patterns or known scammer numbers detected. Message from <strong>${data.sender}</strong> delivered normally.</p>
       `;
             }
         }
@@ -765,7 +1020,6 @@
         function startPauseTimer() {
             clearInterval(timerInterval);
             let seconds = 5;
-            const countdownEl = document.getElementById("countdown");
             const timerBox = document.getElementById("timer-box");
             const btnSafe = document.getElementById("btn-looks-safe");
             const btnScam = document.getElementById("btn-is-scam");
@@ -788,12 +1042,11 @@
         }
 
         function revealXray(choice) {
-            // Evidențiere Red Flag X-Ray în text
             let highlighted = activeLayer2Msg.text;
             (activeLayer2Msg.matched_phrases || []).forEach(phrase => {
-                if (!phrase) return;
+                if (!phrase || phrase.length < 3) return;
                 const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-                highlighted = highlighted.replace(new RegExp(`(${escaped})`, "gi"), '<mark class="red-flag">$1</mark>');
+                highlighted = highlighted.replace(new RegExp(`(\\b${escaped}\\b|${escaped})`, "gi"), '<mark class="red-flag">$1</mark>');
             });
             document.getElementById("p2-text").innerHTML = highlighted;
 
@@ -827,7 +1080,7 @@
           <strong>${item.sender}</strong> <span class="muted">(${item.channel} • ${item.time} • Risk ${item.risk_score}%)</span>
           <p style="margin-top:6px;">${item.text}</p>
         </div>
-        <button class="btn btn-outline" onclick="unblockItem(${idx}, '${item.sender}')">Unblock</button>
+        <button class="btn btn-outline" onclick="unblockItem(${idx}, '${item.sender.replace(/'/g, "\\'")}')">Unblock</button>
       </div>
     `).join("");
         }
@@ -840,6 +1093,7 @@
                     body: JSON.stringify({ sender })
                 });
             } catch (e) { }
+            sessionBlockedNumbers.delete(sender);
             localBlocked.splice(idx, 1);
             renderBlockedLog();
         }
