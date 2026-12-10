@@ -24,12 +24,8 @@
             --base-font: 17px;
         }
 
-        html.large-text {
-            font-size: 20px;
-        }
-
         html.large-text body {
-            --base-font: 21px;
+            zoom: 1.25;
         }
 
         * {
@@ -45,6 +41,7 @@
             font-size: var(--base-font);
             line-height: 1.5;
             padding-bottom: 40px;
+            transition: zoom 0.15s ease;
         }
 
         header {
@@ -83,10 +80,16 @@
             cursor: pointer;
             font-weight: 600;
             font-size: 0.9rem;
+            transition: background 0.15s ease;
         }
 
         .btn-small:hover {
             background: rgba(255, 255, 255, 0.24);
+        }
+
+        .btn-small.active-zoom {
+            background: var(--safe);
+            border-color: #86efac;
         }
 
         nav {
@@ -426,7 +429,7 @@
             <p>Layer 1: Auto-Shield (Scammer Numbers + 33.8k Scam Dataset) • Layer 2: 5-Second Pause & Second Opinion</p>
         </div>
         <div class="controls">
-            <button class="btn-small" onclick="toggleLargeText()">A / A+ Text Size</button>
+            <button class="btn-small" id="zoom-btn" onclick="toggleLargeText()">A / A+ Zoom</button>
         </div>
     </header>
 
@@ -759,9 +762,10 @@
 
         function toggleLargeText() {
             const isLarge = document.documentElement.classList.toggle("large-text");
-            const btn = document.querySelector(".btn-small");
+            const btn = document.getElementById("zoom-btn");
             if (btn) {
-                btn.textContent = isLarge ? "A / A+ Text Size: ON" : "A / A+ Text Size";
+                btn.classList.toggle("active-zoom", isLarge);
+                btn.textContent = isLarge ? "A / A+ Zoom: ON" : "A / A+ Zoom";
             }
         }
 
