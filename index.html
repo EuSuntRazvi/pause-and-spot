@@ -670,10 +670,19 @@
             "others": "Account Security / Debt Phishing"
         };
 
+        // =====================================================================
+        // LINK & URL DETECTOR (Catches full URLs, shorteners, & bare domains)
+        // =====================================================================
+        const URL_REGEX = /(https?:\/\/[^\s]+|www\.[^\s]+|\b(?:[a-z0-9-]+\.)+(?:com|net|org|ro|io|co|me|app|link|xyz|info|top|click|site|online|club|vip|live|shop|store|pro|buzz|tk|ml|ga|cf|gq|pw|cc|ws|icu|work|support|finance|bank|pay|secure|verify|login|update|delivery|track|uk|de|fr|es|it|nl|eu|us|ca|in)(?:\/[^\s]*)?\b|\b(?:bit\.ly|is\.gd|cutt\.ly|tinyurl\.com|bit\.do|shrtco\.de|wa\.me|rb\.gy|t\.ly|bitly\.ws|t\.co|rebrand\.ly|tiny\.cc|short\.gy|goolnk\.com)\/[^\s]+)/gi;
+
+        function extractLinks(text) {
+            return (text || "").match(URL_REGEX) || [];
+        }
+
         function normalizeMessageTokens(text) {
             const cleaned = (text || "")
                 .toLowerCase()
-                .replace(/https?:\/\/\S+|www\.\S+/g, " ")
+                .replace(URL_REGEX, " ")
                 .replace(/\+?\d[\d\s().-]{5,}\d/g, " ")
                 .replace(/\b\d+([.,]\d+)?\b/g, " ")
                 .replace(/[^\w\s]/g, " ");
@@ -731,7 +740,7 @@
             sender: "+40 744 882 109",
             channel: "WhatsApp",
             text: "Hi Mom, my phone fell in water and I'm using a friend's number. I have an urgent invoice to pay today and my banking app doesn't work. Can you transfer 450 EUR to this IBAN? I'll pay you back tomorrow!",
-            risk_score: 73,
+            risk_score: 76,
             scam_category: "Family Impersonation ('Hi Mom/Dad')",
             lure_principles: "kindness, time/urgency",
             flags: [
@@ -755,6 +764,9 @@
             document.getElementById("tab-" + tab).classList.add("active");
 
             if (tab === "layer2") {
+                document.getElementById("p2-meta").textContent = `${activeLayer2Msg.channel} • ${activeLayer2Msg.sender}`;
+                document.getElementById("p2-text").textContent = activeLayer2Msg.text;
+                document.getElementById("xray-result").className = "result-box";
                 startPauseTimer();
             }
         }
@@ -858,42 +870,69 @@
                 datasetMatch.matchedTokens.forEach(addPhrase);
             }
 
+            // 1. Link & Link-Only Detection
+            const links = extractLinks(text);
+            const hasLink = links.length > 0;
+            if (hasLink) {
+                score += 55;
+                flags.push("Unsolicited link or unverified domain detected");
+                links.forEach(addPhrase);
+                if (!datasetMatch) {
+                    scamCategory = "Phishing Link / Smishing";
+                }
+
+                // Check if the message consists ONLY of a link (or a link with almost no context)
+                const remainingText = text.replace(URL_REGEX, "").replace(/[^a-zA-Z0-9]/g, "");
+                if (remainingText.length <= 12) {
+                    score += 35;
+                    flags.push("Link-only message with no context from unknown sender (high smishing/malware risk)");
+                    scamCategory = "Bare-Link Smishing Payload";
+                }
+            }
+
+            // 2. Updated Keyword & Pattern Rules
             const rules = [
                 {
-                    regex: /\b(urgent|immediately|within \d+ (min|mins|minutes|hours)|today|suspended|blocked|expire|last chance|alert|imediat|suspendat|blocat|inmediatamente|suspender|gesperrt)\b/i,
+                    regex: /\b(give me money|send me money|send money|need money|wire money|transfer money|pay me|send cash|send crypto|send bitcoin|revolut me|da-?mi bani|trimite(?:-mi)? bani|am nevoie de bani|transfera bani)\b/i,
+                    pts: 48,
+                    label: "Direct unsolicited money or transfer demand detected",
+                    cat: "Financial Extortion / Money Request"
+                },
+                {
+                    regex: /\b(urgent|urgently|immediately|right now|act now|within \d+ (min|mins|minutes|hours|hrs)|today|expires?|expiring|suspended|suspension|blocked|locked|restricted|deactivated|terminated|final notice|final warning|last chance|action required|alert|security alert|unauthorized|unusual login|imediat|suspendat|blocat|expira|ultima sansa|alerta|neautorizat|inmediatamente|suspender|gesperrt)\b/i,
                     pts: 28,
                     label: "Urgency / Fear trap detected",
                     cat: "Account / Urgency Alert"
                 },
                 {
-                    regex: /\b(bank|card|iban|transfer|invoice|fee|pay|eur|account|password|pin|verify|confirm your identity|customs|aduanas|kyc|pan card|tax refund|banc[aă]|transfer|factur[aă]|pl[aă]te[sș]te)\b/i,
+                    regex: /\b(money|cash|bank|banking|card|credit card|debit card|cvv|iban|swift|transfer|invoice|billing|bill|fee|fine|penalty|debt|pay|payment|paid|eur|usd|ron|lei|revolut|paypal|crypto|bitcoin|btc|usdt|ethereum|wallet|seed phrase|account|password|passcode|pin|otp|verification code|security code|2fa|verify|confirm your identity|update your details|customs|parcel fee|delivery fee|aduanas|kyc|pan card|tax refund|bani|plata|plateste|factura|taxa|amenda|cont|parola|cod|verifica|actualizeaza|vama|colet)\b/i,
                     pts: 25,
-                    label: "Financial, customs fee, or sensitive data request",
+                    label: "Financial, OTP, customs fee, or sensitive data keyword detected",
                     cat: "Banking / Financial Phishing"
                 },
                 {
-                    regex: /(https?:\/\/\S+|www\.\S+|\b[a-z0-9-]+\.(xyz|info|top|click|site|online|club|vip)\b|\b(bit\.ly|is\.gd|cutt\.ly|tinyurl\.com|bit\.do|shrtco\.de|wa\.me|rb\.gy|t\.ly|bitly\.ws|t\.co|rebrand\.ly|tiny\.cc|short\.gy|goolnk\.com)\/\S+)/i,
-                    pts: 40,
-                    label: "Suspicious link or high-risk URL shortener detected",
-                    cat: "Phishing Link / Smishing"
-                },
-                {
-                    regex: /\b(hi mom|hi dad|hola mama|hola papa|phone fell in water|telefono roto|friend'?s number|temporary number|new number|numero nuevo|leentoestel|bun[aă] mam[aă]|bun[aă] tat[aă]|num[aă]r nou)\b/i,
+                    regex: /\b(hi mom|hi dad|hey mom|hey dad|hello mom|hello dad|hola mama|hola papa|phone fell in water|broken phone|dropped my phone|telefono roto|friend'?s number|friends number|temporary number|new number|numero nuevo|leentoestel|buna mama|buna tata|numar nou|mi-am spart telefonul|telefonul meu s-a stricat)\b/i,
                     pts: 38,
                     label: "Family impersonation pattern ('new/broken phone')",
                     cat: "Family Impersonation ('Hi Mom/Dad')"
                 },
                 {
-                    regex: /\b(guaranteed|turn €?\d+ into|only \d+ spots left|ai energy|crypto profit|double your money|giftcard|gift card|selected for a free|cashback)\b/i,
+                    regex: /\b(guaranteed|passive income|turn €?\d+ into|only \d+ spots left|crypto profit|double your money|easy money|work from home|part-time job|hiring now|daily payout|giftcard|gift card|voucher|selected for a free|you have won|you won|winner|claim your prize|claim now|cashback|free iphone|bonus|castigator|ai castigat|premiu|gratuit|bani rapizi)\b/i,
                     pts: 42,
-                    label: "Unrealistic profit, prize, or fake scarcity lure",
+                    label: "Unrealistic profit, prize, job, or fake scarcity lure",
                     cat: "Promotional / Prize Scam"
                 },
                 {
-                    regex: /\b(paypal|amazon|netflix|dhl|usps|fedex|ups|correos|irs|dvla|santander|bbva|caixabank|rabobank|ing bank|state bank of india|sbi|hdfc|paytm|binance|zelle|airtel|sfr|vodafone|banca transilvania|anaf|fan courier|cargus)\b/i,
+                    regex: /\b(paypal|amazon|netflix|apple|microsoft|google|whatsapp|telegram|meta|dhl|usps|fedex|ups|dpd|gls|fan courier|cargus|sameday|posta romana|correos|irs|dvla|anaf|politia|santander|bbva|caixabank|rabobank|ing|ing bank|banca transilvania|bcr|brd|raiffeisen|cec bank|unicredit|sbi|hdfc|paytm|binance|coinbase|zelle|airtel|sfr|vodafone|orange|digi|telekom)\b/i,
                     pts: 18,
                     label: "Major bank, courier, or government brand referenced by unverified sender",
                     cat: "Brand / Authority Impersonation"
+                },
+                {
+                    regex: /(!{3,}|\?{3,})/,
+                    pts: 15,
+                    label: "Aggressive spam punctuation detected",
+                    cat: "Spam / Social Engineering"
                 }
             ];
 
@@ -903,11 +942,16 @@
                     score += r.pts;
                     flags.push(r.label);
                     addPhrase(m[0]);
-                    if (!datasetMatch && scamCategory === "General Suspicious Pattern") {
+                    if (!datasetMatch && !hasLink && scamCategory === "General Suspicious Pattern") {
                         scamCategory = r.cat;
                     }
                 }
             });
+
+            // Keep linkless family-impersonation messages in the Grey Zone (45-84%) so Layer 2 human verification triggers
+            if (!hasLink && !numMatch && scamCategory === "Family Impersonation ('Hi Mom/Dad')") {
+                score = Math.min(score, 78);
+            }
 
             score = Math.min(score, 99);
             let action = "ALLOW";
@@ -938,15 +982,21 @@
             if (!text) return;
 
             let data;
-            try {
-                const res = await fetch("http://localhost:8000/api/evaluate", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ sender, channel, text, auto_shield_enabled: autoShield })
-                });
-                if (!res.ok) throw new Error("Backend unavailable");
-                data = await res.json();
-            } catch (err) {
+            const isLocalhost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+
+            if (isLocalhost) {
+                try {
+                    const res = await fetch("http://localhost:8000/api/evaluate", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ sender, channel, text, auto_shield_enabled: autoShield })
+                    });
+                    if (!res.ok) throw new Error("Backend unavailable");
+                    data = await res.json();
+                } catch (err) {
+                    data = localEvaluate(sender, channel, text, autoShield);
+                }
+            } else {
                 data = localEvaluate(sender, channel, text, autoShield);
             }
 
@@ -976,37 +1026,37 @@
             if (data.action === "AUTO_BLOCK") {
                 box.classList.add("red");
                 box.innerHTML = `
-        <div>
-          <span class="score-pill">AI Risk Score: ${data.risk_score}%</span>
-          ${catPill}
-          ${lurePill}
-        </div>
-        <h3>BLOCKED AUTOMATICALLY BY AUTO-SHIELD</h3>
-        <p>Sender <strong>${data.sender}</strong> was silently blocked and moved to Quarantine. You were not disturbed.</p>
-        ${flagsHtml}
-      `;
+                    <div>
+                        <span class="score-pill">AI Risk Score: ${data.risk_score}%</span>
+                        ${catPill}
+                        ${lurePill}
+                    </div>
+                    <h3>BLOCKED AUTOMATICALLY BY AUTO-SHIELD</h3>
+                    <p>Sender <strong>${data.sender}</strong> was silently blocked and moved to Quarantine. You were not disturbed.</p>
+                    ${flagsHtml}
+                `;
             } else if (data.action === "TRIGGER_PAUSE_AND_SPOT") {
                 box.classList.add("yellow");
                 box.innerHTML = `
-        <div>
-          <span class="score-pill">AI Risk Score: ${data.risk_score}% • Grey Zone (45–84%)</span>
-          ${catPill}
-          ${lurePill}
-        </div>
-        <h3>AMBIGUOUS MESSAGE → HANDOFF TO PAUSE & SPOT</h3>
-        <p>Auto-Shield did not auto-block to avoid blocking a real contact. Opening Layer 2 for safe human verification.</p>
-        ${flagsHtml}
-        <div style="margin-top:12px;">
-          <button class="btn btn-primary" onclick="openInLayer2()">Open in Pause & Spot (Layer 2) →</button>
-        </div>
-      `;
+                    <div>
+                        <span class="score-pill">AI Risk Score: ${data.risk_score}% • Grey Zone (45–84%)</span>
+                        ${catPill}
+                        ${lurePill}
+                    </div>
+                    <h3>AMBIGUOUS MESSAGE → HANDOFF TO PAUSE & SPOT</h3>
+                    <p>Auto-Shield did not auto-block to avoid blocking a real contact. Opening Layer 2 for safe human verification.</p>
+                    ${flagsHtml}
+                    <div style="margin-top:12px;">
+                        <button class="btn btn-primary" onclick="openInLayer2()">Open in Pause & Spot (Layer 2) →</button>
+                    </div>
+                `;
             } else {
                 box.classList.add("green");
                 box.innerHTML = `
-        <div class="score-pill">AI Risk Score: ${data.risk_score}% • Safe</div>
-        <h3>DELIVERED TO INBOX</h3>
-        <p>No scam patterns or known scammer numbers detected. Message from <strong>${data.sender}</strong> delivered normally.</p>
-      `;
+                    <div class="score-pill">AI Risk Score: ${data.risk_score}% • Safe</div>
+                    <h3>DELIVERED TO INBOX</h3>
+                    <p>No scam patterns or known scammer numbers detected. Message from <strong>${data.sender}</strong> delivered normally.</p>
+                `;
             }
         }
 
@@ -1041,13 +1091,27 @@
             }, 1000);
         }
 
+        function escapeHtml(str) {
+            return (str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
         function revealXray(choice) {
-            let highlighted = activeLayer2Msg.text;
-            (activeLayer2Msg.matched_phrases || []).forEach(phrase => {
-                if (!phrase || phrase.length < 3) return;
-                const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-                highlighted = highlighted.replace(new RegExp(`(\\b${escaped}\\b|${escaped})`, "gi"), '<mark class="red-flag">$1</mark>');
-            });
+            const safeText = escapeHtml(activeLayer2Msg.text);
+            const sortedPhrases = [...(activeLayer2Msg.matched_phrases || [])]
+                .filter(p => p && p.length >= 2)
+                .sort((a, b) => b.length - a.length);
+
+            let highlighted = safeText;
+            if (sortedPhrases.length) {
+                const pattern = sortedPhrases
+                    .map(p => escapeHtml(p).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+                    .join("|");
+                highlighted = safeText.replace(new RegExp(`(${pattern})`, "gi"), '<mark class="red-flag">$1</mark>');
+            }
             document.getElementById("p2-text").innerHTML = highlighted;
 
             const box = document.getElementById("xray-result");
@@ -1055,10 +1119,10 @@
             const flagsHtml = `<ul class="flag-list">${(activeLayer2Msg.flags || []).map(f => `<li>${f}</li>`).join("")}</ul>`;
 
             box.innerHTML = `
-      <h3>${choice === "scam" ? "Great catch! Red Flag X-Ray confirms it's suspicious." : "Careful! Red Flag X-Ray found warning signs."}</h3>
-      ${flagsHtml}
-      <p style="margin-top:10px;"><strong>Golden Rule:</strong> Never transfer money or click links under pressure. Call the person on their old, known phone number first.</p>
-    `;
+                <h3>${choice === "scam" ? "Great catch! Red Flag X-Ray confirms it's suspicious." : "Careful! Red Flag X-Ray found warning signs."}</h3>
+                ${flagsHtml}
+                <p style="margin-top:10px;"><strong>Golden Rule:</strong> Never transfer money or click links under pressure. Call the person on their old, known phone number first.</p>
+            `;
         }
 
         function sendSecondOpinion() {
@@ -1075,24 +1139,27 @@
                 return;
             }
             list.innerHTML = localBlocked.map((item, idx) => `
-      <div class="log-item">
-        <div style="flex:1;">
-          <strong>${item.sender}</strong> <span class="muted">(${item.channel} • ${item.time} • Risk ${item.risk_score}%)</span>
-          <p style="margin-top:6px;">${item.text}</p>
-        </div>
-        <button class="btn btn-outline" onclick="unblockItem(${idx}, '${item.sender.replace(/'/g, "\\'")}')">Unblock</button>
-      </div>
-    `).join("");
+                <div class="log-item">
+                    <div style="flex:1;">
+                        <strong>${escapeHtml(item.sender)}</strong> <span class="muted">(${escapeHtml(item.channel)} • ${item.time} • Risk ${item.risk_score}%)</span>
+                        <p style="margin-top:6px;">${escapeHtml(item.text)}</p>
+                    </div>
+                    <button class="btn btn-outline" onclick="unblockItem(${idx}, '${item.sender.replace(/'/g, "\\'")}')">Unblock</button>
+                </div>
+            `).join("");
         }
 
         async function unblockItem(idx, sender) {
-            try {
-                await fetch("http://localhost:8000/api/unblock", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ sender })
-                });
-            } catch (e) { }
+            const isLocalhost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+            if (isLocalhost) {
+                try {
+                    await fetch("http://localhost:8000/api/unblock", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ sender })
+                    });
+                } catch (e) { }
+            }
             sessionBlockedNumbers.delete(sender);
             localBlocked.splice(idx, 1);
             renderBlockedLog();
@@ -1102,13 +1169,13 @@
             const list = document.getElementById("inbox-list");
             if (!localInbox.length) return;
             list.innerHTML = localInbox.map(item => `
-      <div class="log-item">
-        <div>
-          <strong>${item.sender}</strong> <span class="muted">(${item.channel} • ${item.time})</span>
-          <p style="margin-top:4px;">${item.text}</p>
-        </div>
-      </div>
-    `).join("");
+                <div class="log-item">
+                    <div>
+                        <strong>${escapeHtml(item.sender)}</strong> <span class="muted">(${escapeHtml(item.channel)} • ${item.time})</span>
+                        <p style="margin-top:4px;">${escapeHtml(item.text)}</p>
+                    </div>
+                </div>
+            `).join("");
         }
     </script>
 </body>
