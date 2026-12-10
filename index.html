@@ -24,12 +24,8 @@
             --base-font: 17px;
         }
 
-        html.large-text {
-            font-size: 20px;
-        }
-
-        html.large-text body {
-            --base-font: 21px;
+        body.large-text {
+            --base-font: 20px;
         }
 
         * {
@@ -758,11 +754,7 @@
         let timerInterval = null;
 
         function toggleLargeText() {
-            const isLarge = document.documentElement.classList.toggle("large-text");
-            const btn = document.querySelector(".btn-small");
-            if (btn) {
-                btn.textContent = isLarge ? "A / A+ Text Size: ON" : "A / A+ Text Size";
-            }
+            document.body.classList.toggle("large-text");
         }
 
         function showTab(tab) {
@@ -1101,10 +1093,10 @@
 
         function escapeHtml(str) {
             return (str || "")
-                .replace(/&/g, "&")
-                .replace(/</g, "<")
-                .replace(/>/g, ">")
-                .replace(/"/g, """);
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
         }
 
         function revealXray(choice) {
