@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pause & Spot — Two-Layer Smart Scam Shield</title>
+    <style>
+        :root {
+            --bg: #f4f7fa;
+            --card: #ffffff;
+            --text: #14213d;
+            --muted: #526075;
+            --primary: #1d4ed8;
+            --primary-hover: #1e40af;
+            --safe: #15803d;
+            --safe-bg: #dcfce7;
+            --warn: #b45309;
+            --warn-bg: #fef3c7;
+            --danger: #b91c1c;
+            --danger-bg: #fee2e2;
+            --border: #dbe3ee;
+            --radius: 14px;
+            --base-font: 17px;
+        }
+
+        body.large-text {
+            --base-font: 20px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            font-size: var(--base-font);
+            line-height: 1.5;
+            padding-bottom: 40px;
+        }
+
+        header {
+            background: var(--text);
+            color: #fff;
+            padding: 18px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .brand h1 {
+            font-size: 1.35rem;
+            letter-spacing: 0.2px;
+        }
+
+        .brand p {
+            font-size: 0.85rem;
+            color: #cbd5e1;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .btn-small {
+            background: rgba(255, 255, 255, 0.14);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 8px 14px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .btn-small:hover {
+            background: rgba(255, 255, 255, 0.24);
+        }
+
+        nav {
+            max-width: 920px;
+            margin: 18px auto 0;
+            padding: 0 16px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .tab-btn {
+            background: var(--card);
+            border: 2px solid var(--border);
+            color: var(--text);
+            padding: 13px 10px;
+            border-radius: var(--radius);
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .tab-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff;
+        }
+
+        .badge {
+            display: inline-block;
+            background: var(--danger);
+            color: #fff;
+            border-radius: 999px;
+            padding: 1px 8px;
+            font-size: 0.8rem;
+            margin-left: 6px;
+        }
+
+        main {
+            max-width: 920px;
+            margin: 18px auto;
+            padding: 0 16px;
+        }
+
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 22px;
+            margin-bottom: 18px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        }
+
+        .card h2 {
+            font-size: 1.25rem;
+            margin-bottom: 8px;
+        }
+
+        .muted {
+            color: var(--muted);
+            font-size: 0.92rem;
+        }
+
+        /* Master Switch */
+        .shield-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            padding: 18px 22px;
+            border-left: 6px solid var(--safe);
+        }
+
+        .shield-bar.off {
+            border-left-color: var(--danger);
+        }
+
+        .switch {
+            position: relative;
+            width: 64px;
+            height: 34px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            inset: 0;
+            background: #cbd5e1;
+            border-radius: 34px;
+            transition: 0.2s;
+        }
+
+        .slider:before {
+            content: "";
+            position: absolute;
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background: #fff;
+            border-radius: 50%;
+            transition: 0.2s;
+        }
+
+        input:checked+.slider {
+            background: var(--safe);
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(30px);
+        }
+
+        /* Preset Buttons */
+        .preset-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 10px;
+            margin: 14px 0 18px;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 13px 18px;
+            border-radius: 12px;
+            border: none;
+            font-size: 0.98rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: center;
+            transition: 0.15s;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-outline {
+            background: #fff;
+            border: 2px solid var(--border);
+            color: var(--text);
+        }
+
+        .btn-outline:hover {
+            border-color: var(--primary);
+            background: #eff6ff;
+        }
+
+        .btn-safe {
+            background: var(--safe);
+            color: #fff;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: #fff;
+        }
+
+        .btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin: 10px 0 6px;
+            font-size: 0.95rem;
+        }
+
+        input[type="text"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 12px 14px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-size: 1rem;
+            font-family: inherit;
+            color: var(--text);
+        }
+
+        textarea {
+            min-height: 92px;
+            resize: vertical;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 12px;
+        }
+
+        @media (max-width: 600px) {
+            .row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Result Banner */
+        .result-box {
+            margin-top: 16px;
+            padding: 18px;
+            border-radius: 12px;
+            display: none;
+        }
+
+        .result-box.show {
+            display: block;
+        }
+
+        .result-box.red {
+            background: var(--danger-bg);
+            border: 2px solid var(--danger);
+        }
+
+        .result-box.yellow {
+            background: var(--warn-bg);
+            border: 2px solid var(--warn);
+        }
+
+        .result-box.green {
+            background: var(--safe-bg);
+            border: 2px solid var(--safe);
+        }
+
+        .score-pill {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-weight: 800;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+            background: rgba(0, 0, 0, 0.08);
+        }
+
+        /* Message Bubble & X-Ray */
+        .msg-bubble {
+            background: #f8fafc;
+            border: 2px solid var(--border);
+            border-radius: 14px;
+            padding: 18px;
+            margin: 14px 0;
+            font-size: 1.05rem;
+        }
+
+        .msg-meta {
+            font-size: 0.85rem;
+            color: var(--muted);
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        mark.red-flag {
+            background: #fecaca;
+            color: #991b1b;
+            padding: 2px 5px;
+            border-radius: 6px;
+            font-weight: 700;
+            border-bottom: 2px solid var(--danger);
+        }
+
+        .timer-box {
+            background: #eff6ff;
+            border: 2px solid #93c5fd;
+            color: #1e3a8a;
+            padding: 14px;
+            border-radius: 12px;
+            text-align: center;
+            font-weight: 700;
+            margin: 14px 0;
+        }
+
+        .action-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 14px;
+        }
+
+        .log-item {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+            margin-top: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .flag-list {
+            margin: 10px 0 0 20px;
+        }
+
+        .flag-list li {
+            margin-bottom: 4px;
+        }
+
+        .second-opinion-box {
+            background: #f0fdf4;
+            border: 2px solid #86efac;
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 16px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="brand">
+            <h1>Pause & Spot — Smart Scam Shield</h1>
+            <p>Layer 1: Auto-Shield (AI Block) • Layer 2: 5-Second Pause & Second Opinion</p>
+        </div>
+        <div class="controls">
+            <button class="btn-small" onclick="toggleLargeText()">A / A+ Text Size</button>
+        </div>
+    </header>
+
+    <nav>
+        <button class="tab-btn active" id="tab-layer1" onclick="showTab('layer1')">
+            1. Auto-Shield
+        </button>
+        <button class="tab-btn" id="tab-layer2" onclick="showTab('layer2')">
+            2. Pause & Spot
+        </button>
+        <button class="tab-btn" id="tab-log" onclick="showTab('log')">
+            Blocked Log <span class="badge" id="blocked-count">0</span>
+        </button>
+    </nav>
+
+    <main>
+        <!-- ==================== LAYER 1: AUTO-SHIELD ==================== -->
+        <section id="screen-layer1" class="screen active">
+            <div class="card shield-bar" id="shield-bar">
+                <div>
+                    <h2 id="shield-status-title">Auto-Shield is ACTIVE</h2>
+                    <p class="muted" id="shield-status-desc">
+                        Automatically blocks high-risk scams (≥85%) and sends grey-zone messages (45–84%) to Pause &
+                        Spot.
+                    </p>
+                </div>
+                <label class="switch" aria-label="Toggle Auto-Shield">
+                    <input type="checkbox" id="auto-shield-toggle" checked onchange="updateShieldUI()" />
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="card">
+                <h2>Incoming Message Simulator (Live Demo)</h2>
+                <p class="muted">Test how Layer 1 scans incoming SMS & WhatsApp messages before you even see them:</p>
+
+                <div class="preset-grid">
+                    <button class="btn btn-outline" onclick="loadPreset('bank')">
+                        Test 1: Bank Scam (Auto-Block)
+                    </button>
+                    <button class="btn btn-outline" onclick="loadPreset('mom')">
+                        Test 2: "Hi Mom" (Grey Zone)
+                    </button>
+                    <button class="btn btn-outline" onclick="loadPreset('safe')">
+                        Test 3: Normal Message (Safe)
+                    </button>
+                </div>
+
+                <div class="row">
+                    <div>
+                        <label for="sim-sender">Sender Phone / Name</label>
+                        <input type="text" id="sim-sender" value="+40 799 441 002" />
+                    </div>
+                    <div>
+                        <label for="sim-channel">Channel</label>
+                        <select id="sim-channel">
+                            <option value="SMS">SMS</option>
+                            <option value="WhatsApp">WhatsApp</option>
+                            <option value="Email">Email</option>
+                        </select>
+                    </div>
+                </div>
+
+                <label for="sim-text">Message Content</label>
+                <textarea
+                    id="sim-text">ALERT: Unusual login detected on your bank account. Confirm your identity within 30 minutes at secure-bank-verify.xyz or your card will be suspended.</textarea>
+
+                <div style="margin-top: 14px;">
+                    <button class="btn btn-primary" style="width: 100%;" onclick="simulateIncoming()">
+                        Simulate Incoming Message → Run Auto-Shield
+                    </button>
+                </div>
+
+                <div id="layer1-result" class="result-box"></div>
+            </div>
+
+            <div class="card">
+                <h2>Safe Inbox</h2>
+                <p class="muted">Messages verified as safe (<45% risk) or from your Trusted Whitelist.</p>
+                        <div id="inbox-list">
+                            <p class="muted" style="margin-top: 10px;">No safe messages yet. Try "Test 3: Normal
+                                Message".</p>
+                        </div>
+            </div>
+        </section>
+
+        <!-- ==================== LAYER 2: PAUSE & SPOT ==================== -->
+        <section id="screen-layer2" class="screen">
+            <div class="card">
+                <h2>Layer 2: Pause & Spot (Human Safety Net)</h2>
+                <p class="muted">
+                    Triggered when a message is ambiguous (45–84% risk) — like a "Hi Mom/Dad" WhatsApp scam with no fake
+                    link.
+                </p>
+
+                <div class="msg-bubble">
+                    <div class="msg-meta" id="p2-meta">WhatsApp • Unknown Number (+40 744 882 109)</div>
+                    <div id="p2-text">
+                        Hi Mom, my phone fell in water and I'm using a friend's number. I have an urgent invoice to pay
+                        today and my banking app doesn't work. Can you transfer 450 EUR to this IBAN? I'll pay you back
+                        tomorrow!
+                    </div>
+                </div>
+
+                <div class="timer-box" id="timer-box">
+                    Take 5 seconds to read carefully before acting... (<span id="countdown">5</span>s)
+                </div>
+
+                <div class="action-grid">
+                    <button class="btn btn-safe" id="btn-looks-safe" disabled onclick="revealXray('safe')">
+                        Looks Safe
+                    </button>
+                    <button class="btn btn-danger" id="btn-is-scam" disabled onclick="revealXray('scam')">
+                        Suspicious / Scam
+                    </button>
+                </div>
+
+                <div id="xray-result" class="result-box"></div>
+
+                <div class="second-opinion-box">
+                    <h3 style="margin-bottom: 6px;">Not 100% sure? Get a Second Opinion</h3>
+                    <p class="muted">No embarrassment. Send this message to your trusted contact before replying or
+                        transferring money.</p>
+                    <label for="trusted-name">My Trusted Contact</label>
+                    <div class="row" style="align-items: center;">
+                        <input type="text" id="trusted-name" value="Andrei (Son)" />
+                        <button class="btn btn-safe" onclick="sendSecondOpinion()">Ask on WhatsApp</button>
+                    </div>
+                    <p id="second-opinion-feedback" class="muted" style="margin-top: 10px; font-weight: 600;"></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== BLOCKED LOG (QUARANTINE) ==================== -->
+        <section id="screen-log" class="screen">
+            <div class="card">
+                <h2>Auto-Shield Quarantine (Blocked Numbers)</h2>
+                <p class="muted">
+                    High-risk messages (≥85%) are silently blocked here so they never cause panic. You can unblock any
+                    number anytime.
+                </p>
+                <div id="blocked-list">
+                    <p class="muted" style="margin-top: 12px;">No messages blocked yet. Run "Test 1: Bank Scam" in
+                        Auto-Shield.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // --- Stare locală (fallback dacă nu rulează backend-ul Python) ---
+        let localBlocked = [];
+        let localInbox = [];
+        let activeLayer2Msg = {
+            sender: "+40 744 882 109",
+            channel: "WhatsApp",
+            text: "Hi Mom, my phone fell in water and I'm using a friend's number. I have an urgent invoice to pay today and my banking app doesn't work. Can you transfer 450 EUR to this IBAN? I'll pay you back tomorrow!",
+            risk_score: 68,
+            flags: [
+                "Unknown number + classic excuse blocking voice calls ('phone fell in water')",
+                "Emotional & time pressure ('urgent invoice today')",
+                "Direct money transfer request (450 EUR)"
+            ],
+            matched_phrases: ["Hi Mom", "phone fell in water", "friend's number", "urgent", "transfer", "IBAN"]
+        };
+
+        let timerInterval = null;
+
+        function toggleLargeText() {
+            document.body.classList.toggle("large-text");
+        }
+
+        function showTab(tab) {
+            document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+            document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+            document.getElementById("screen-" + tab).classList.add("active");
+            document.getElementById("tab-" + tab).classList.add("active");
+
+            if (tab === "layer2") {
+                startPauseTimer();
+            }
+        }
+
+        function updateShieldUI() {
+            const enabled = document.getElementById("auto-shield-toggle").checked;
+            const bar = document.getElementById("shield-bar");
+            const title = document.getElementById("shield-status-title");
+            const desc = document.getElementById("shield-status-desc");
+
+            if (enabled) {
+                bar.classList.remove("off");
+                title.textContent = "Auto-Shield is ACTIVE";
+                desc.textContent = "Automatically blocks high-risk scams (≥85%) and sends grey-zone messages (45–84%) to Pause & Spot.";
+            } else {
+                bar.classList.add("off");
+                title.textContent = "Auto-Shield is PAUSED";
+                desc.textContent = "Automatic blocking is off. Suspicious messages will still be routed to Pause & Spot.";
+            }
+        }
+
+        function loadPreset(type) {
+            const sender = document.getElementById("sim-sender");
+            const channel = document.getElementById("sim-channel");
+            const text = document.getElementById("sim-text");
+
+            if (type === "bank") {
+                sender.value = "+40 799 441 002";
+                channel.value = "SMS";
+                text.value = "ALERT: Unusual login detected on your bank account. Confirm your identity within 30 minutes at secure-bank-verify.xyz or your card will be suspended.";
+            } else if (type === "mom") {
+                sender.value = "+40 744 882 109";
+                channel.value = "WhatsApp";
+                text.value = "Hi Mom, my phone fell in water and I'm using a friend's number. I have an urgent invoice to pay today and my banking app doesn't work. Can you transfer 450 EUR to this IBAN? I'll pay you back tomorrow!";
+            } else {
+                sender.value = "Andrei (Son)";
+                channel.value = "WhatsApp";
+                text.value = "Hi! Are we still meeting tomorrow at 6 PM for coffee?";
+            }
+        }
+
+        // Motor local de rezervă (identic cu backend-ul Python, pentru funcționare offline)
+        function localEvaluate(sender, channel, text, autoShield) {
+            const time = new Date().toLocaleTimeString();
+            if (sender === "Andrei (Son)" || sender === "Maria (Sister)") {
+                return { sender, channel, text, risk_score: 0, action: "ALLOW", flags: ["Sender is in your Trusted Whitelist"], matched_phrases: [], engine: "Local Whitelist", time };
+            }
+
+            let score = 0;
+            const flags = [];
+            const phrases = [];
+
+            const rules = [
+                { regex: /\b(urgent|immediately|within \d+ (min|mins|minutes|hours)|today|suspended|blocked|alert)\b/i, pts: 28, label: "Urgency / Fear trap detected" },
+                { regex: /\b(bank|card|iban|transfer|invoice|fee|pay|eur|account|password|verify|confirm your identity)\b/i, pts: 25, label: "Financial or sensitive data request" },
+                { regex: /(https?:\/\/\S+|\b[a-z0-9-]+\.(xyz|info|top|click|site)\b|bit\.ly\/\S+)/i, pts: 40, label: "Suspicious or unofficial web link" },
+                { regex: /\b(hi mom|hi dad|phone fell in water|friend'?s number|temporary number|new number)\b/i, pts: 35, label: "Family impersonation pattern ('new number')" },
+                { regex: /\b(guaranteed|turn €?\d+ into|only \d+ spots left|ai energy)\b/i, pts: 45, label: "Unrealistic profit / fake scarcity" }
+            ];
+
+            rules.forEach(r => {
+                const m = text.match(r.regex);
+                if (m) {
+                    score += r.pts;
+                    flags.push(r.label);
+                    phrases.push(m[0]);
+                }
+            });
+
+            score = Math.min(score, 99);
+            let action = "ALLOW";
+            if (score >= 85 && autoShield) action = "AUTO_BLOCK";
+            else if (score >= 45) action = "TRIGGER_PAUSE_AND_SPOT";
+
+            return {
+                sender, channel, text,
+                risk_score: score,
+                action,
+                flags: flags.length ? flags : ["No scam patterns detected"],
+                matched_phrases: phrases,
+                engine: "Browser Fallback Engine",
+                time
+            };
+        }
+
+        async function simulateIncoming() {
+            const sender = document.getElementById("sim-sender").value.trim() || "Unknown";
+            const channel = document.getElementById("sim-channel").value;
+            const text = document.getElementById("sim-text").value.trim();
+            const autoShield = document.getElementById("auto-shield-toggle").checked;
+
+            if (!text) return;
+
+            let data;
+            try {
+                const res = await fetch("http://localhost:8000/api/evaluate", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ sender, channel, text, auto_shield_enabled: autoShield })
+                });
+                if (!res.ok) throw new Error("Backend unavailable");
+                data = await res.json();
+            } catch (err) {
+                data = localEvaluate(sender, channel, text, autoShield);
+            }
+
+            renderLayer1Result(data);
+
+            if (data.action === "AUTO_BLOCK") {
+                localBlocked.unshift(data);
+                renderBlockedLog();
+            } else if (data.action === "ALLOW") {
+                localInbox.unshift(data);
+                renderInbox();
+            } else if (data.action === "TRIGGER_PAUSE_AND_SPOT") {
+                activeLayer2Msg = data;
+            }
+        }
+
+        function renderLayer1Result(data) {
+            const box = document.getElementById("layer1-result");
+            box.className = "result-box show";
+
+            const flagsHtml = `<ul class="flag-list">${data.flags.map(f => `<li>${f}</li>`).join("")}</ul>`;
+
+            if (data.action === "AUTO_BLOCK") {
+                box.classList.add("red");
+                box.innerHTML = `
+        <div class="score-pill">AI Risk Score: ${data.risk_score}% • ${data.engine}</div>
+        <h3>BLOCKED AUTOMATICALLY BY AUTO-SHIELD</h3>
+        <p>Sender <strong>${data.sender}</strong> was silently blocked and moved to Quarantine. You were not disturbed.</p>
+        ${flagsHtml}
+      `;
+            } else if (data.action === "TRIGGER_PAUSE_AND_SPOT") {
+                box.classList.add("yellow");
+                box.innerHTML = `
+        <div class="score-pill">AI Risk Score: ${data.risk_score}% • Grey Zone (45–84%)</div>
+        <h3>AMBIGUOUS MESSAGE → HANDOFF TO PAUSE & SPOT</h3>
+        <p>Auto-Shield did not auto-block to avoid blocking a real family member. Opening Layer 2 for safe human verification.</p>
+        ${flagsHtml}
+        <div style="margin-top:12px;">
+          <button class="btn btn-primary" onclick="openInLayer2()">Open in Pause & Spot (Layer 2) →</button>
+        </div>
+      `;
+            } else {
+                box.classList.add("green");
+                box.innerHTML = `
+        <div class="score-pill">AI Risk Score: ${data.risk_score}% • Safe</div>
+        <h3>DELIVERED TO INBOX</h3>
+        <p>No scam patterns detected. Message from <strong>${data.sender}</strong> delivered normally.</p>
+      `;
+            }
+        }
+
+        function openInLayer2() {
+            document.getElementById("p2-meta").textContent = `${activeLayer2Msg.channel} • ${activeLayer2Msg.sender}`;
+            document.getElementById("p2-text").textContent = activeLayer2Msg.text;
+            document.getElementById("xray-result").className = "result-box";
+            showTab("layer2");
+        }
+
+        function startPauseTimer() {
+            clearInterval(timerInterval);
+            let seconds = 5;
+            const countdownEl = document.getElementById("countdown");
+            const timerBox = document.getElementById("timer-box");
+            const btnSafe = document.getElementById("btn-looks-safe");
+            const btnScam = document.getElementById("btn-is-scam");
+
+            btnSafe.disabled = true;
+            btnScam.disabled = true;
+            timerBox.innerHTML = `Take 5 seconds to read carefully before acting... (<span id="countdown">5</span>s)`;
+
+            timerInterval = setInterval(() => {
+                seconds--;
+                const el = document.getElementById("countdown");
+                if (el) el.textContent = seconds;
+                if (seconds <= 0) {
+                    clearInterval(timerInterval);
+                    timerBox.textContent = "Pause complete. Now decide calmly:";
+                    btnSafe.disabled = false;
+                    btnScam.disabled = false;
+                }
+            }, 1000);
+        }
+
+        function revealXray(choice) {
+            // Evidențiere Red Flag X-Ray în text
+            let highlighted = activeLayer2Msg.text;
+            (activeLayer2Msg.matched_phrases || []).forEach(phrase => {
+                if (!phrase) return;
+                const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+                highlighted = highlighted.replace(new RegExp(`(${escaped})`, "gi"), '<mark class="red-flag">$1</mark>');
+            });
+            document.getElementById("p2-text").innerHTML = highlighted;
+
+            const box = document.getElementById("xray-result");
+            box.className = "result-box show " + (choice === "scam" ? "green" : "red");
+            const flagsHtml = `<ul class="flag-list">${(activeLayer2Msg.flags || []).map(f => `<li>${f}</li>`).join("")}</ul>`;
+
+            box.innerHTML = `
+      <h3>${choice === "scam" ? "Great catch! Red Flag X-Ray confirms it's suspicious." : "Careful! Red Flag X-Ray found warning signs."}</h3>
+      ${flagsHtml}
+      <p style="margin-top:10px;"><strong>Golden Rule:</strong> Never transfer money or click links under pressure. Call the person on their old, known phone number first.</p>
+    `;
+        }
+
+        function sendSecondOpinion() {
+            const contact = document.getElementById("trusted-name").value.trim() || "my trusted contact";
+            const fb = document.getElementById("second-opinion-feedback");
+            fb.textContent = `Draft ready for ${contact}: "Hi, I received this message and paused before replying. Does it look legitimate to you?"`;
+        }
+
+        function renderBlockedLog() {
+            document.getElementById("blocked-count").textContent = localBlocked.length;
+            const list = document.getElementById("blocked-list");
+            if (!localBlocked.length) {
+                list.innerHTML = `<p class="muted" style="margin-top: 12px;">No messages blocked yet.</p>`;
+                return;
+            }
+            list.innerHTML = localBlocked.map((item, idx) => `
+      <div class="log-item">
+        <div style="flex:1;">
+          <strong>${item.sender}</strong> <span class="muted">(${item.channel} • ${item.time} • Risk ${item.risk_score}%)</span>
+          <p style="margin-top:6px;">${item.text}</p>
+        </div>
+        <button class="btn btn-outline" onclick="unblockItem(${idx}, '${item.sender}')">Unblock</button>
+      </div>
+    `).join("");
+        }
+
+        async function unblockItem(idx, sender) {
+            try {
+                await fetch("http://localhost:8000/api/unblock", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ sender })
+                });
+            } catch (e) { }
+            localBlocked.splice(idx, 1);
+            renderBlockedLog();
+        }
+
+        function renderInbox() {
+            const list = document.getElementById("inbox-list");
+            if (!localInbox.length) return;
+            list.innerHTML = localInbox.map(item => `
+      <div class="log-item">
+        <div>
+          <strong>${item.sender}</strong> <span class="muted">(${item.channel} • ${item.time})</span>
+          <p style="margin-top:4px;">${item.text}</p>
+        </div>
+      </div>
+    `).join("");
+        }
+    </script>
+</body>
+
+</html>
