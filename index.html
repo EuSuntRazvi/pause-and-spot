@@ -48,12 +48,32 @@
         header {
             background: var(--text);
             color: #fff;
-            padding: 18px 20px;
+            padding: 16px 22px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
-            gap: 12px;
+            gap: 14px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .header-logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .header-logo svg {
+            width: 54px;
+            height: 54px;
+            display: block;
+            filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
         }
 
         .brand h1 {
@@ -560,8 +580,24 @@
 
     <header>
         <div class="brand">
+            <div class="header-logo" aria-hidden="true">
+                <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Centered white-bordered red octagon -->
+                    <polygon points="66,18 134,18 182,66 182,134 134,182 66,182 18,134 18,66"
+                             fill="#ea2c11" stroke="#ffffff" stroke-width="11" stroke-linejoin="round" />
+                    <!-- Centered dark navy lens interior -->
+                    <circle cx="100" cy="100" r="46" fill="#0d2238" />
+                    <!-- Centered white shield with green checkmark -->
+                    <path d="M100,69 L124,79 V99 C124,116 113,127 100,133 C87,127 76,116 76,99 V79 Z" fill="#ffffff" />
+                    <path d="M88,101 L97,110 L114,91" fill="none" stroke="#008944" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+                    <!-- Centered mint-teal magnifying glass ring & handle -->
+                    <circle cx="100" cy="100" r="46" fill="none" stroke="#2ae2b8" stroke-width="13" />
+                    <line x1="134" y1="134" x2="173" y2="173" stroke="#2ae2b8" stroke-width="18" stroke-linecap="round" />
+                </svg>
+            </div>
             <h1>Pause & Spot — Smart Scam Shield</h1>
         </div>
+
         <div class="controls">
             <button class="btn-small" id="text-size-btn" onclick="toggleLargeText()">A / A+ Text Size</button>
         </div>
