@@ -5,6 +5,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Pause & Spot — Two-Layer Smart Scam Shield</title>
+    <!-- Client-side OCR engine for reading text from uploaded screenshots -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <style>
         :root {
             --bg: #f4f7fa;
@@ -220,6 +222,97 @@
 
         input:checked+.slider:before {
             transform: translateX(30px);
+        }
+
+        /* Screenshot Dropzone */
+        .upload-zone {
+            border: 2px dashed #93c5fd;
+            background: #f8fbff;
+            border-radius: 12px;
+            padding: 18px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            margin: 12px 0 18px;
+        }
+
+        .upload-zone:hover,
+        .upload-zone.dragover {
+            border-color: var(--primary);
+            background: #eff6ff;
+        }
+
+        .upload-zone-title {
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 1rem;
+            margin-bottom: 4px;
+        }
+
+        .screenshot-preview-wrap {
+            display: none;
+            margin-top: 12px;
+            padding: 12px;
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            align-items: center;
+            gap: 14px;
+            text-align: left;
+            flex-wrap: wrap;
+        }
+
+        .screenshot-preview-wrap.show {
+            display: flex;
+        }
+
+        .screenshot-thumb {
+            max-width: 110px;
+            max-height: 150px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            object-fit: cover;
+        }
+
+        .ocr-progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .ocr-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--primary);
+            transition: width 0.2s ease;
+        }
+
+        .divider-label {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin: 16px 0;
+        }
+
+        .divider-label::before,
+        .divider-label::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .divider-label:not(:empty)::before {
+            margin-right: 12px;
+        }
+
+        .divider-label:not(:empty)::after {
+            margin-left: 12px;
         }
 
         /* Preset Buttons */
@@ -468,7 +561,6 @@
     <header>
         <div class="brand">
             <h1>Pause & Spot — Smart Scam Shield</h1>
-            <p>Layer 1: Auto-Shield (Scammer Numbers + 33.8k Scam Dataset) • Layer 2: 5-Second Pause & Second Opinion</p>
         </div>
         <div class="controls">
             <button class="btn-small" id="text-size-btn" onclick="toggleLargeText()">A / A+ Text Size</button>
@@ -504,8 +596,29 @@
             </div>
 
             <div class="card">
-                <h2>Incoming Message Simulator (Live Demo)</h2>
-                <p class="muted">Test how Layer 1 scans incoming SMS & WhatsApp messages before you even see them:</p>
+                <h2>Check a Message or Screenshot</h2>
+                <p class="muted">Upload a screenshot of a suspicious SMS or WhatsApp message—or test with sample messages below:</p>
+
+                <!-- Screenshot Scanner Dropzone -->
+                <div class="upload-zone" id="screenshot-dropzone" onclick="document.getElementById('screenshot-input').click()">
+                    <input type="file" id="screenshot-input" accept="image/*" style="display:none;" onchange="handleScreenshotFile(this.files[0])" />
+                    <div class="upload-zone-title">📷 Upload or Drop a Message Screenshot</div>
+                    <p class="muted">We read the text privately right in your browser (or press Ctrl+V to paste a screenshot).</p>
+
+                    <div class="screenshot-preview-wrap" id="screenshot-preview-wrap" onclick="event.stopPropagation()">
+                        <img id="screenshot-thumb" class="screenshot-thumb" alt="Uploaded message screenshot" />
+                        <div style="flex:1; min-width: 200px;">
+                            <div id="ocr-status-text" style="font-weight:700;">Ready to scan screenshot...</div>
+                            <p class="muted" id="ocr-sub-text">Extracting text from image...</p>
+                            <div class="ocr-progress-bar" id="ocr-progress-bar">
+                                <div class="ocr-progress-fill" id="ocr-progress-fill"></div>
+                            </div>
+                        </div>
+                        <button class="btn btn-outline" style="padding: 8px 12px; font-size: 0.85rem;" onclick="clearScreenshot()">Clear</button>
+                    </div>
+                </div>
+
+                <div class="divider-label">OR TRY QUICK DEMO PRESETS</div>
 
                 <div class="preset-grid">
                     <button class="btn btn-outline" onclick="loadPreset('bank')">
@@ -537,13 +650,13 @@
                     </div>
                 </div>
 
-                <label for="sim-text">Message Content</label>
+                <label for="sim-text">Message Content (auto-filled from screenshot or typed manually)</label>
                 <textarea
                     id="sim-text">ALERT: Unusual login detected on your bank account. Confirm your identity within 30 minutes at secure-bank-verify.xyz or your card will be suspended.</textarea>
 
                 <div style="margin-top: 14px;">
                     <button class="btn btn-primary" style="width: 100%;" onclick="simulateIncoming()">
-                        Simulate Incoming Message → Run Auto-Shield
+                        Scan Message → Run Auto-Shield
                     </button>
                 </div>
 
@@ -620,6 +733,134 @@
     </main>
 
     <script>
+        // =====================================================================
+        // SCREENSHOT OCR HANDLER (Tesseract.js Client-Side Extraction)
+        // =====================================================================
+        const dropzone = document.getElementById("screenshot-dropzone");
+
+        dropzone.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            dropzone.classList.add("dragover");
+        });
+
+        dropzone.addEventListener("dragleave", () => {
+            dropzone.classList.remove("dragover");
+        });
+
+        dropzone.addEventListener("drop", (e) => {
+            e.preventDefault();
+            dropzone.classList.remove("dragover");
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                handleScreenshotFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        // Also support pasting a screenshot directly with Ctrl+V on Tab 1
+        window.addEventListener("paste", (e) => {
+            if (!document.getElementById("screen-layer1").classList.contains("active")) return;
+            const items = (e.clipboardData || e.originalEvent?.clipboardData)?.items || [];
+            for (const item of items) {
+                if (item.type.startsWith("image/")) {
+                    const file = item.getAsFile();
+                    if (file) handleScreenshotFile(file);
+                    break;
+                }
+            }
+        });
+
+        function clearScreenshot() {
+            document.getElementById("screenshot-input").value = "";
+            document.getElementById("screenshot-preview-wrap").classList.remove("show");
+            document.getElementById("ocr-progress-fill").style.width = "0%";
+        }
+
+        function cleanExtractedOcrText(rawText) {
+            const uiNoise = /^(type a message|message|send|today|yesterday|delivered|read|online|typing\.\.\.|whatsapp|messages|sms|mms|4g|5g|lte|wi-?fi|\d{1,2}:\d{2}(\s?[ap]m)?|\d{1,3}%)$/i;
+            const lines = (rawText || "")
+                .split(/\r?\n/)
+                .map(l => l.trim())
+                .filter(l => l.length > 1 && !uiNoise.test(l));
+
+            let detectedSender = null;
+            if (lines.length > 1) {
+                const topPhoneMatch = lines[0].match(/(\+?\d[\d\s().-]{6,}\d)/);
+                if (topPhoneMatch) {
+                    detectedSender = topPhoneMatch[1].trim();
+                    lines.shift();
+                }
+            }
+
+            return {
+                sender: detectedSender,
+                cleanedText: lines.join(" ").replace(/\s{2,}/g, " ").trim()
+            };
+        }
+
+        async function handleScreenshotFile(file) {
+            if (!file || !file.type.startsWith("image/")) return;
+
+            const previewWrap = document.getElementById("screenshot-preview-wrap");
+            const thumb = document.getElementById("screenshot-thumb");
+            const statusText = document.getElementById("ocr-status-text");
+            const subText = document.getElementById("ocr-sub-text");
+            const progressBar = document.getElementById("ocr-progress-bar");
+            const progressFill = document.getElementById("ocr-progress-fill");
+
+            previewWrap.classList.add("show");
+            progressBar.style.display = "block";
+            progressFill.style.width = "10%";
+            statusText.textContent = "Reading screenshot...";
+            subText.textContent = "Scanning image privately in your browser...";
+
+            const reader = new FileReader();
+            reader.onload = (ev) => { thumb.src = ev.target.result; };
+            reader.readAsDataURL(file);
+
+            if (typeof Tesseract === "undefined") {
+                statusText.textContent = "OCR library unavailable offline";
+                subText.textContent = "Please paste the message text manually into the box below.";
+                progressBar.style.display = "none";
+                return;
+            }
+
+            try {
+                const result = await Tesseract.recognize(file, "eng", {
+                    logger: (m) => {
+                        if (m.status === "recognizing text" && typeof m.progress === "number") {
+                            const pct = Math.max(15, Math.round(m.progress * 100));
+                            progressFill.style.width = pct + "%";
+                            subText.textContent = `Extracting text from screenshot (${pct}%)...`;
+                        }
+                    }
+                });
+
+                const { sender, cleanedText } = cleanExtractedOcrText(result.data.text);
+                progressFill.style.width = "100%";
+
+                if (!cleanedText || cleanedText.length < 4) {
+                    statusText.textContent = "No readable message text found";
+                    subText.textContent = "Try cropping closer to the message bubble, or paste the text below.";
+                    return;
+                }
+
+                document.getElementById("sim-text").value = cleanedText;
+                document.getElementById("sim-sender").value = sender || "Screenshot Sender";
+                if (/whatsapp/i.test(result.data.text)) {
+                    document.getElementById("sim-channel").value = "WhatsApp";
+                }
+
+                statusText.textContent = "Screenshot scanned! Check verdict below:";
+                subText.textContent = `Extracted ${cleanedText.length} characters from image.`;
+
+                // Automatically run Auto-Shield evaluation on the extracted message
+                await simulateIncoming();
+            } catch (err) {
+                statusText.textContent = "Could not read screenshot";
+                subText.textContent = "Please copy and paste the message text directly below.";
+                progressBar.style.display = "none";
+            }
+        }
+
         // =====================================================================
         // DATASET INDEX 1: Normalized Scammer Numbers (Source: ScammerNumbers.txt)
         // =====================================================================
@@ -1006,6 +1247,7 @@
         }
 
         function loadPreset(type) {
+            clearScreenshot();
             const sender = document.getElementById("sim-sender");
             const channel = document.getElementById("sim-channel");
             const text = document.getElementById("sim-text");
@@ -1248,8 +1490,8 @@
                         ${catPill}
                         ${lurePill}
                     </div>
-                    <h3>BLOCKED AUTOMATICALLY BY AUTO-SHIELD</h3>
-                    <p>Sender <strong>${data.sender}</strong> was silently blocked and moved to Quarantine. You were not disturbed.</p>
+                    <h3>LIKELY A SCAM — BLOCKED BY AUTO-SHIELD</h3>
+                    <p>Sender <strong>${escapeHtml(data.sender)}</strong> was flagged as high risk and moved to Quarantine so you are not disturbed.</p>
                     ${flagsHtml}
                 `;
             } else if (data.action === "TRIGGER_PAUSE_AND_SPOT") {
@@ -1260,8 +1502,8 @@
                         ${catPill}
                         ${lurePill}
                     </div>
-                    <h3>AMBIGUOUS MESSAGE → HANDOFF TO PAUSE & SPOT</h3>
-                    <p>Auto-Shield did not auto-block to avoid blocking a real contact. Opening Layer 2 for safe human verification.</p>
+                    <h3>SUSPICIOUS / AMBIGUOUS → HANDOFF TO PAUSE & SPOT</h3>
+                    <p>This message shows warning signs but could be an unusual real contact. Open Layer 2 for a 5-second pause and Red Flag X-Ray.</p>
                     ${flagsHtml}
                     <div style="margin-top:12px;">
                         <button class="btn btn-primary" onclick="openInLayer2()">Open in Pause & Spot (Layer 2) →</button>
@@ -1271,8 +1513,8 @@
                 box.classList.add("green");
                 box.innerHTML = `
                     <div class="score-pill">AI Risk Score: ${data.risk_score}% • Safe</div>
-                    <h3>DELIVERED TO INBOX</h3>
-                    <p>No scam patterns or known scammer numbers detected. Message from <strong>${data.sender}</strong> delivered normally.</p>
+                    <h3>LOOKS SAFE — DELIVERED TO INBOX</h3>
+                    <p>No scam patterns or known scammer numbers detected. Message from <strong>${escapeHtml(data.sender)}</strong> appears safe.</p>
                 `;
             }
         }
